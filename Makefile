@@ -1,18 +1,24 @@
-# Compiler and output settings
-IVERILOG = iverilog
+IVERILOG = iverilog -Wall -Irtl
 VVP      = vvp
 GTKWAVE  = gtkwave
 
-# Automatically pick up all Verilog files in this folder
-SRCS     = $(wildcard *.v)
-OUT      = cpu.vvp
-VCD      = cpu.vcd
+RTL_SRCS = $(wildcard rtl/*.v rtl/core/*.v rtl/control/*.v rtl/pipeline/*.v)
+TB_SRC   = tb/TestBench.v
 
-# Default target: compile and run
+SIM_DIR  = sim
+WAVE_DIR = sim/waves
+OUT      = $(SIM_DIR)/cpu.vvp
+VCD      = $(WAVE_DIR)/cpu.vcd
+
+.PHONY: all compile run wave clean
+
 all: run
 
-compile: $(SRCS)
-	$(IVERILOG) -g2005 -o $(OUT) $(SRCS)
+$(WAVE_DIR):
+	mkdir -p $(WAVE_DIR)
+
+compile: $(WAVE_DIR) $(RTL_SRCS) $(TB_SRC)
+	$(IVERILOG) -o $(OUT) $(RTL_SRCS) $(TB_SRC)
 
 run: compile
 	$(VVP) $(OUT)
@@ -21,6 +27,4 @@ wave: $(VCD)
 	$(GTKWAVE) $(VCD) &
 
 clean:
-	rm -f $(OUT) $(VCD)
-
-.PHONY: all compile run wave clean
+	rm -rf $(SIM_DIR)/*.vvp $(WAVE_DIR)/*.vcd
